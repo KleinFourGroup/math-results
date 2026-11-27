@@ -1,0 +1,14 @@
+name = "closure_systems"
+version = "1.0.0"
+keywords = ["math", "combinatorics"]
+defaultTargets = ["ClosureSystems"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0-rc2"
+
+# The proofs were developed under Lean's default options; these settings reproduce them.
+[[lean_lib]]
+name = "ClosureSystems"
+leanOptions = { relaxedAutoImplicit = true, maxSynthPendingDepth = 1, weak.linter.mathlibStandardSet = false }

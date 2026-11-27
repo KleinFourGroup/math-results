@@ -1,0 +1,46 @@
+name: closure-systems-second-order
+
+on:
+  push:
+    paths:
+      - "closure-systems-second-order/**"
+      - ".github/workflows/closure-systems-second-order.yml"
+  pull_request:
+    paths:
+      - "closure-systems-second-order/**"
+      - ".github/workflows/closure-systems-second-order.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    defaults:
+      run:
+        working-directory: closure-systems-second-order
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Download prebuilt Mathlib
+        run: lake exe cache get
+
+      - name: Build the proof
+        run: lake build
+
+      - name: Check axioms
+        run: |
+          out=$(lake env lean ClosureSystems/Main.lean)
+          echo "$out"
+          expected=$(grep -c '^#print axioms' ClosureSystems/Main.lean)
+          found=$(echo "$out" | grep -c -E "depends on axioms|does not depend on any axioms" || true)
+          test "$found" -eq "$expected" || { echo "expected $expected axiom reports, found $found"; exit 1; }
+          extra=$(echo "$out" | grep "depends on axioms" | sed 's/.*axioms: \[//; s/\]$//' | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v -x -E "propext|Classical\.choice|Quot\.sound" || true)
+          test -z "$extra" || { echo "unexpected axioms: $extra"; exit 1; }
+
+      - name: Sanity checks
+        run: lake build ClosureSystems.Checks
